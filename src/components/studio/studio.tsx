@@ -16,7 +16,7 @@ import { OutputPanel } from "./output-panel";
 export type Photo = StoredPhoto & { url: string };
 export type Check = { chars: number; charsOk: boolean; keywords: { word: string; count: number; ok: boolean }[] };
 
-type Props = { userId: string; campaign: Campaign | null; choices: { id: string; name: string }[]; left: number };
+type Props = { userId: string; campaign: Campaign | null; choices: { id: string; name: string }[]; left: number; hasStyleGuide: boolean };
 
 const initialText = (c: Campaign | null): SavedText => ({
   form: {
@@ -36,7 +36,7 @@ const initialText = (c: Campaign | null): SavedText => ({
 const timeOf = (ms: number) =>
   new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(ms);
 
-export function Studio({ userId, campaign, choices, left: initialLeft }: Props) {
+export function Studio({ userId, campaign, choices, left: initialLeft, hasStyleGuide }: Props) {
   const slot = campaign?.id ?? "quick";
   const router = useRouter();
   const toast = useToast();
@@ -297,6 +297,7 @@ export function Studio({ userId, campaign, choices, left: initialLeft }: Props) 
           {error && <p role="alert" className="mt-4 text-sm font-medium text-coral">{error}</p>}
           <button className="btn btn-main btn-lg mt-4 hidden w-full lg:flex" onClick={generate} disabled={busy || left === 0}>{generateLabel}</button>
           <p className="mt-2 text-[13px] text-sub">이번 달 {left}회 더 만들 수 있어요. 사진은 작게 줄여 OpenAI로 보내고, 원본은 이 기기에만 저장돼요.</p>
+          {hasStyleGuide && <p className="mt-1 text-[13px] text-sub">올려 둔 작성 지침의 말투와 구성을 따라 써요.</p>}
         </div>
         <div className={tab === "output" ? "" : "hidden lg:block"}>
           <OutputPanel draft={draft} form={form} photos={photos} captions={captions} check={check} busy={busy} onDraft={changeDraft} onForm={changeForm} />

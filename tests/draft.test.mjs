@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { countChars, countedText, countKeyword, exportDraft, sectionText, sectionTextWithMarkers, splitByKeywords } from "../src/lib/draft.ts";
+import { BASE_DRAFT_INSTRUCTIONS, buildDraftInstructions } from "../src/lib/style-posts.ts";
 import { addMonths, diffDays, monthGrid, startOfWeek } from "../src/lib/dates.ts";
 
 const draft = {
@@ -30,6 +31,15 @@ test("협찬 문구는 제목 바로 다음에 온다", () => {
 
 test("정규식 기호가 든 키워드도 안전하게 나눈다", () => {
   assert.equal(splitByKeywords("C++ (강남) 후기", ["(강남)", "C++"]).filter((p) => p.hit).length, 2);
+});
+
+test("작성 지침이 없으면 기본 지시문만 쓰고, 있으면 올려 둔 지침만 붙인다", () => {
+  assert.equal(buildDraftInstructions(), BASE_DRAFT_INSTRUCTIONS);
+  assert.equal(buildDraftInstructions(""), BASE_DRAFT_INSTRUCTIONS);
+  const text = buildDraftInstructions("- 짧은 문장으로 씁니다.\n- 아쉬운 점을 숨기지 않습니다.");
+  assert.match(text, /짧은 문장으로 씁니다/);
+  assert.match(text, /올려 둔 작성 지침/);
+  assert.doesNotMatch(text, /자연스러운 존댓말로 씁니다/);
 });
 
 test("달력 계산", () => {

@@ -41,7 +41,7 @@ test("모든 테이블에 RLS가 켜져 있다", async () => {
 });
 
 test("비로그인 사용자는 아무 테이블도 읽거나 함수를 실행할 수 없다", async () => {
-  for (const t of ["profiles", "platforms", "platform_prefs", "campaigns", "usage_logs", "push_subscriptions", "push_dispatches"]) {
+  for (const t of ["profiles", "platforms", "platform_prefs", "campaigns", "usage_logs", "push_subscriptions", "push_dispatches", "style_posts", "style_guides"]) {
     await assert.rejects(as("anon", null, `select * from public.${t}`), /permission denied/);
   }
   await assert.rejects(as("anon", null, "select public.reserve_generation()"), /permission denied/);
@@ -103,8 +103,26 @@ test("푸시 구독은 본인 것만 보고, 발송 기록은 사용자가 만�
   await assert.rejects(user(A, "insert into public.push_dispatches (user_id, sent_on) values ($1, '2026-12-30')", [A]), /permission denied/);
 });
 
+test("참고 글은 본인 것만 넣고 지울 수 있다", async () => {
+  const [{ id }] = await user(A, "insert into public.style_posts (title, body) values ('성수 파스타', '창가 자리가 좋아서 오래 앉아 있었어요. 면은 조금 짰습니다.') returning id");
+  assert.equal((await user(A, "select * from public.style_posts")).length, 1);
+  assert.equal((await user(B, "select * from public.style_posts")).length, 0);
+  assert.equal((await user(B, "delete from public.style_posts where id = $1 returning id", [id])).length, 0);
+  await assert.rejects(user(B, "insert into public.style_posts (user_id, body) values ($1, '다른 사람 글로 위장한 본문입니다.')", [A]), /row-level security/);
+  await assert.rejects(user(A, "update public.style_posts set body = '고쳐 쓴 본문입니다. 스무 자가 넘습니다.' where id = $1", [id]), /permission denied/);
+  await assert.rejects(user(A, "insert into public.style_posts (body) values ('짧음')"), /check constraint/);
+});
+
+test("작성 지침은 본인 것만 보고 고칠 수 있다", async () => {
+  await user(A, "insert into public.style_guides (guidelines, source_count) values ('짧은 문장으로 쓰고 아쉬운 점을 숨기지 않습니다.', 3)");
+  assert.equal((await user(A, "select * from public.style_guides")).length, 1);
+  assert.equal((await user(B, "select * from public.style_guides")).length, 0);
+  await assert.rejects(user(B, "insert into public.style_guides (user_id, guidelines, source_count) values ($1, '다른 사람 지침을 덮어쓰려는 문장입니다.', 3)", [A]), /row-level security/);
+  assert.equal((await user(B, "update public.style_guides set guidelines = '남의 지침을 바꾸는 시도입니다. 스무 자가 넘습니다.' returning user_id")).length, 0);
+});
+
 test("계정을 삭제하면 데이터도 함께 삭제된다", async () => {
   await db.query("delete from auth.users where id = $1", [A]);
-  const { rows } = await db.query("select (select count(*) from public.campaigns where user_id = $1) + (select count(*) from public.platforms where user_id = $1) + (select count(*) from public.profiles where id = $1) + (select count(*) from public.push_subscriptions where user_id = $1) as n", [A]);
+  const { rows } = await db.query("select (select count(*) from public.campaigns where user_id = $1) + (select count(*) from public.platforms where user_id = $1) + (select count(*) from public.profiles where id = $1) + (select count(*) from public.push_subscriptions where user_id = $1) + (select count(*) from public.style_posts where user_id = $1) + (select count(*) from public.style_guides where user_id = $1) as n", [A]);
   assert.equal(Number(rows[0].n), 0);
 });

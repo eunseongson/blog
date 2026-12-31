@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_STYLE_GUIDE_CHARS, MIN_STYLE_GUIDE_CHARS } from "@/lib/style-posts";
 import { STATUSES } from "@/lib/types";
 
 const date = z.union([z.literal("").transform(() => null), z.iso.date("날짜를 확인해 주세요."), z.null()]);
@@ -49,6 +50,14 @@ export const prefSchema = z.object({
   is_favorite: z.boolean(),
   is_hidden: z.boolean(),
   memo: z.string().trim().max(500, "메모는 500자까지예요."),
+});
+
+export const styleGuideSchema = z.object({
+  guidelines: z
+    .string()
+    .trim()
+    .min(MIN_STYLE_GUIDE_CHARS, `작성 지침은 ${MIN_STYLE_GUIDE_CHARS}자 이상 넣어 주세요.`)
+    .max(MAX_STYLE_GUIDE_CHARS, `작성 지침은 ${MAX_STYLE_GUIDE_CHARS.toLocaleString("ko-KR")}자까지예요.`),
 });
 
 export const MAX_PHOTOS = 8;

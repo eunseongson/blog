@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { requireUser } from "@/lib/supabase/server";
 import { todayKST } from "@/lib/dates";
+import { isMissingStyleGuidesTable, type StyleGuide } from "@/lib/style-posts";
 import type { Campaign, Platform } from "@/lib/types";
 
 const CAMPAIGN_COLUMNS =
@@ -38,6 +39,16 @@ export const getPlatforms = cache(async (): Promise<Platform[]> => {
     isHidden: byId.get(p.id)?.is_hidden ?? false,
     memo: byId.get(p.id)?.memo ?? "",
   }));
+});
+
+export const getStyleGuide = cache(async (): Promise<StyleGuide | null> => {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.from("style_guides").select("guidelines, updated_at").maybeSingle();
+  if (error) {
+    if (isMissingStyleGuidesTable(error)) return null;
+    throw new Error(`작성 지침 조회 실패: ${error.message}`);
+  }
+  return data as StyleGuide | null;
 });
 
 export async function getUsage() {
